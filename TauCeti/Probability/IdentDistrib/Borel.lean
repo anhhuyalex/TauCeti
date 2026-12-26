@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.IdentDistrib.Conditional
 import Mathlib.MeasureTheory.MeasurableSpace.Embedding
-import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Borel substitutions of joint laws
@@ -78,7 +77,8 @@ theorem comp_of_measurable_borel_prod
     filter_upwards [hS, hT] with ω hx hy using heq _ _ hx hy
   have hright : (fun ω ↦ v (f' ω, g' ω)) =ᵐ[ν] fun ω ↦ u (f' ω, g' ω) := by
     filter_upwards [hS', hT'] with ω hx hy using heq _ _ hx hy
-  exact (h.comp hv).congr hleft hright
+  exact ((IdentDistrib.of_ae_eq (h.comp hv).aemeasurable_fst hleft).symm.trans
+    (h.comp hv)).trans (IdentDistrib.of_ae_eq (h.comp hv).aemeasurable_snd hright)
 
 end ProbabilityTheory.IdentDistrib
 

@@ -9,7 +9,6 @@ public import TauCeti.Probability.Renewal.ArrivalMeasure
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 public import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Renewal.Exponential.Process
 import TauCeti.Probability.PointProcess.Poisson.Temporal
 
@@ -110,7 +109,7 @@ theorem identDistrib_renewalCountNat_nat_count_of_isPoissonRandomMeasure
     filter_upwards [ae_renewalArrivalMeasure_Ioc_eq_of_expMeasure hindep hlaw] with ω hω
     funext t
     simp [hω t]
-  exact hcomp.congr hae .rfl
+  exact (IdentDistrib.of_ae_eq hcomp.aemeasurable_fst hae).symm.trans hcomp
 
 /-- **Equality of full extended count-process laws.** The extended renewal count path
 `renewalCount` has the same distribution as the cumulative initial-interval masses
