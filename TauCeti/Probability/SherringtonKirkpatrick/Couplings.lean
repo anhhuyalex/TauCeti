@@ -29,11 +29,11 @@ configuration, gives the energy field of `Mixture.sherringtonKirkpatrick β`.
 
 ## Main results
 
-* `TauCeti.SherringtonKirkpatrick.couplingMatrix_mul_transpose`: the covariance of the coupling
+* `TauCeti.SherringtonKirkpatrick.couplingFieldMatrix_mul_transpose`: the covariance of the coupling
   field is `N ξ(R)`, because `(N R)^p = (σ(x) ⬝ σ(y))^p` is the dot product of the `p`-th tensor
   powers of the spin vectors (`Matrix.dotProduct_pow`).
-* `TauCeti.SherringtonKirkpatrick.map_couplingMatrix_stdGaussian`: the coupling field has the law
-  `multivariateGaussian 0 (energyCovariance ξ ι)`.
+* `TauCeti.SherringtonKirkpatrick.map_couplingFieldMatrix_stdGaussian`: the coupling field has the
+  law `multivariateGaussian 0 (energyCovariance ξ ι)`.
 * `TauCeti.SherringtonKirkpatrick.pairFieldMatrix_mul_transpose`: the covariance
   `(β² / 2) (N R² - 1)` of the pair field, from `Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`.
 * `TauCeti.SherringtonKirkpatrick.map_pairFieldMatrix_stdGaussian`: the law of the pair field.
@@ -59,25 +59,26 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The matrix of the coupling field of the orders `p ∈ s`: the configuration `x` and the
 `p`-tuple of sites `i` give `β_p N^{-(p-1)/2} σ_{i_0}(x) ⋯ σ_{i_{p-1}}(x)`. -/
-def couplingMatrix (ξ : Mixture) (s : Finset ℕ) (ι : Type*) [Fintype ι] :
+def couplingFieldMatrix (ξ : Mixture) (s : Finset ℕ) (ι : Type*) [Fintype ι] :
     Matrix (ι → Bool) (Σ p : s, Fin p → ι) ℝ :=
   Matrix.of fun x c ↦ ξ.coeff c.1 / √(Fintype.card ι) ^ ((c.1 : ℕ) - 1) * ∏ k, spin x (c.2 k)
 
 @[simp]
-theorem couplingMatrix_apply (ξ : Mixture) (s : Finset ℕ) (x : ι → Bool)
+theorem couplingFieldMatrix_apply (ξ : Mixture) (s : Finset ℕ) (x : ι → Bool)
     (c : Σ p : s, Fin p → ι) :
-    couplingMatrix ξ s ι x c =
+    couplingFieldMatrix ξ s ι x c =
       ξ.coeff c.1 / √(Fintype.card ι) ^ ((c.1 : ℕ) - 1) * ∏ k, spin x (c.2 k) :=
   (rfl)
 
 /-- The covariance of the pure `p`-spin part of the coupling field: summed over the `p`-tuples of
-sites, the products of the entries of the coupling matrix at `x` and `y` give `N β_p² R(x, y)^p`. -/
-theorem sum_couplingMatrix_mul_couplingMatrix (ξ : Mixture) {s : Finset ℕ} (p : s)
+sites, the products of the entries of the matrix of the coupling field at `x` and `y` give
+`N β_p² R(x, y)^p`. -/
+theorem sum_couplingFieldMatrix_mul_couplingFieldMatrix (ξ : Mixture) {s : Finset ℕ} (p : s)
     (x y : ι → Bool) :
-    ∑ i : Fin p → ι, couplingMatrix ξ s ι x ⟨p, i⟩ * couplingMatrix ξ s ι y ⟨p, i⟩ =
+    ∑ i : Fin p → ι, couplingFieldMatrix ξ s ι x ⟨p, i⟩ * couplingFieldMatrix ξ s ι y ⟨p, i⟩ =
       Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ (p : ℕ)) := by
   obtain ⟨p, hp⟩ := p
-  simp only [couplingMatrix_apply]
+  simp only [couplingFieldMatrix_apply]
   rcases Nat.eq_zero_or_pos p with rfl | hp0
   · simp [ξ.coeff_zero]
   rcases isEmpty_or_nonempty ι with hι | hι
@@ -102,21 +103,21 @@ theorem sum_couplingMatrix_mul_couplingMatrix (ξ : Mixture) {s : Finset ℕ} (p
         rw [mul_pow, hNp]
         field_simp
 
-/-- **The covariance of the coupling field.** If `β_p = 0` outside `s`, the coupling matrix times
-its transpose is `N ξ(R)`. -/
-theorem couplingMatrix_mul_transpose (ξ : Mixture) {s : Finset ℕ}
+/-- **The covariance of the coupling field.** If `β_p = 0` outside `s`, the matrix of the
+coupling field times its transpose is `N ξ(R)`. -/
+theorem couplingFieldMatrix_mul_transpose (ξ : Mixture) {s : Finset ℕ}
     (hs : ∀ p ∉ s, ξ.coeff p = 0) :
-    couplingMatrix ξ s ι * (couplingMatrix ξ s ι).transpose = energyCovariance ξ ι := by
+    couplingFieldMatrix ξ s ι * (couplingFieldMatrix ξ s ι).transpose = energyCovariance ξ ι := by
   have hξ (t : ℝ) : ξ.covarianceFunction t = ∑ p ∈ s, ξ.coeff p ^ 2 * t ^ p := by
     rw [Mixture.covarianceFunction_def]
     exact tsum_eq_sum fun p hp ↦ by simp [hs p hp]
   ext x y
-  calc (couplingMatrix ξ s ι * (couplingMatrix ξ s ι).transpose) x y
+  calc (couplingFieldMatrix ξ s ι * (couplingFieldMatrix ξ s ι).transpose) x y
       = ∑ p : s, ∑ i : Fin p → ι,
-          couplingMatrix ξ s ι x ⟨p, i⟩ * couplingMatrix ξ s ι y ⟨p, i⟩ := by
+          couplingFieldMatrix ξ s ι x ⟨p, i⟩ * couplingFieldMatrix ξ s ι y ⟨p, i⟩ := by
         simp only [Matrix.mul_apply, transpose_apply, Fintype.sum_sigma]
     _ = ∑ p : s, Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ (p : ℕ)) :=
-        Finset.sum_congr rfl fun p _ ↦ sum_couplingMatrix_mul_couplingMatrix ξ p x y
+        Finset.sum_congr rfl fun p _ ↦ sum_couplingFieldMatrix_mul_couplingFieldMatrix ξ p x y
     _ = ∑ p ∈ s, Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ p) :=
         Finset.sum_coe_sort s fun p ↦ Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ p)
     _ = energyCovariance ξ ι x y := by rw [energyCovariance_apply, hξ, Finset.mul_sum]
@@ -137,12 +138,12 @@ variable [DecidableEq ι]
 /-- **Independent couplings give the energy field.** If `β_p = 0` outside `s`, the coupling field
 of independent standard Gaussian couplings has the law of the energy field: the centred Gaussian
 law of covariance `N ξ(R)`. -/
-theorem map_couplingMatrix_stdGaussian (ξ : Mixture) {s : Finset ℕ}
+theorem map_couplingFieldMatrix_stdGaussian (ξ : Mixture) {s : Finset ℕ}
     (hs : ∀ p ∉ s, ξ.coeff p = 0) :
     (stdGaussian (EuclideanSpace ℝ (Σ p : s, Fin p → ι))).map
-        (couplingMatrix ξ s ι).toEuclideanLin =
+        (couplingFieldMatrix ξ s ι).toEuclideanLin =
       multivariateGaussian 0 (energyCovariance ξ ι) := by
-  rw [Matrix.map_toEuclideanLin_stdGaussian, couplingMatrix_mul_transpose ξ hs]
+  rw [Matrix.map_toEuclideanLin_stdGaussian, couplingFieldMatrix_mul_transpose ξ hs]
 
 /-- **The covariance of the pair field.** For the field `(β / √N) Σ_{{i, j}} g_{ij} σ_i σ_j` of
 independent standard Gaussian couplings, one for each unordered pair `{i, j}` of distinct sites, the
