@@ -33,6 +33,10 @@ are the smooth approximations of the events `z k < τ k` for all `k`, and `x (u,
   `z ↦ ∏ k, ψ (c (τ k - z k))`.
 * `TauCeti.fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg`: its mixed second
   partial derivatives are nonnegative.
+* `TauCeti.fderiv_fderiv_prod_one_sub_prod_smoothTransition_apply_single_self_nonpos` and
+  `TauCeti.fderiv_fderiv_prod_one_sub_prod_smoothTransition_apply_single_single_nonneg`: the mixed
+  second partial derivatives of `z ↦ ∏ u, (1 - ∏ t, ψ (c (τ u t - z u t)))` are nonpositive for two
+  distinct variables of one row, and nonnegative for variables of distinct rows.
 * `TauCeti.exists_forall_norm_iteratedFDeriv_prod_smoothTransition_le`: a product
   `x ↦ ∏ k, ψ (c (τ k - ℓ k x))` of cutoffs of continuous linear functionals has bounded
   derivatives of every order.
@@ -86,6 +90,61 @@ theorem fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg [Decidabl
   -- The two derivative factors have the sign of `-c` each, so their product is nonnegative.
   nlinarith [mul_nonneg (mul_nonneg (Real.smoothTransition.deriv_nonneg (c * (τ i - y i)))
     (Real.smoothTransition.deriv_nonneg (c * (τ j - y j)))) (sq_nonneg c)]
+
+/-- A row factor `y ↦ 1 - ∏ t, ψ (c (τ t - y t))` is twice continuously differentiable. -/
+private theorem contDiff_one_sub_prod_smoothTransition (c : ℝ) (τ : ι → ℝ) :
+    ContDiff ℝ 2 fun y : ι → ℝ ↦ 1 - ∏ t, Real.smoothTransition (c * (τ t - y t)) :=
+  contDiff_const.sub (contDiff_prod fun t _ ↦ Real.smoothTransition.contDiff.comp
+    (by fun_prop : ContDiff ℝ 2 fun y : ι → ℝ ↦ c * (τ t - y t)))
+
+/-- A row factor `1 - ∏ t, ψ (c (τ t - y t))` is nonnegative. -/
+private theorem one_sub_prod_smoothTransition_nonneg (c : ℝ) (τ y : ι → ℝ) :
+    0 ≤ 1 - ∏ t, Real.smoothTransition (c * (τ t - y t)) :=
+  sub_nonneg.2 (Finset.prod_le_one₀ (fun _ _ ↦ Real.smoothTransition.nonneg _)
+    fun _ _ ↦ Real.smoothTransition.le_one _)
+
+/-- **Mixed partial derivatives within a row.** For every real `c`, the cutoff
+`z ↦ ∏ u, (1 - ∏ t, ψ (c (τ u t - z u t)))` on `κ → ι → ℝ` has nonpositive mixed second partial
+derivatives in two distinct variables `z u t` and `z u s` of one row. -/
+theorem fderiv_fderiv_prod_one_sub_prod_smoothTransition_apply_single_self_nonpos
+    [DecidableEq κ] [DecidableEq ι] (c : ℝ) (τ z : κ → ι → ℝ) (u : κ) {t s : ι} (hts : t ≠ s) :
+    fderiv ℝ (fderiv ℝ (fun z : κ → ι → ℝ ↦
+      ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ u t - z u t))))) z
+      (Pi.single u (Pi.single t 1)) (Pi.single u (Pi.single s 1)) ≤ 0 := by
+  have hφ (w : κ) : ContDiffAt ℝ 2
+      (fun y : ι → ℝ ↦ 1 - ∏ k, Real.smoothTransition (c * (τ w k - y k))) (z w) :=
+    (contDiff_one_sub_prod_smoothTransition c (τ w)).contDiffAt
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_self_eq_mul_prod_erase hφ]
+  refine mul_nonpos_of_nonpos_of_nonneg ?_
+    (Finset.prod_nonneg fun v _ ↦ one_sub_prod_smoothTransition_nonneg c (τ v) (z v))
+  have hD : fderiv ℝ (fun y : ι → ℝ ↦ 1 - ∏ k, Real.smoothTransition (c * (τ u k - y k))) =
+      fun y ↦ -fderiv ℝ (fun y : ι → ℝ ↦ ∏ k, Real.smoothTransition (c * (τ u k - y k))) y :=
+    funext fun y ↦ fderiv_const_sub _
+  rw [hD, fderiv_fun_neg, neg_apply, neg_apply]
+  exact neg_nonpos.2
+    (fderiv_fderiv_prod_smoothTransition_apply_single_single_nonneg c (τ u) (z u) hts)
+
+/-- **Mixed partial derivatives across rows.** For every real `c`, the cutoff
+`z ↦ ∏ u, (1 - ∏ t, ψ (c (τ u t - z u t)))` on `κ → ι → ℝ` has nonnegative mixed second partial
+derivatives in two variables `z u t` and `z v s` of distinct rows. -/
+theorem fderiv_fderiv_prod_one_sub_prod_smoothTransition_apply_single_single_nonneg
+    [DecidableEq κ] [DecidableEq ι] (c : ℝ) (τ z : κ → ι → ℝ) {u v : κ} (huv : u ≠ v) (t s : ι) :
+    0 ≤ fderiv ℝ (fderiv ℝ (fun z : κ → ι → ℝ ↦
+      ∏ u, (1 - ∏ t, Real.smoothTransition (c * (τ u t - z u t))))) z
+      (Pi.single u (Pi.single t 1)) (Pi.single v (Pi.single s 1)) := by
+  have hφ (w : κ) : ContDiffAt ℝ 2
+      (fun y : ι → ℝ ↦ 1 - ∏ k, Real.smoothTransition (c * (τ w k - y k))) (z w) :=
+    (contDiff_one_sub_prod_smoothTransition c (τ w)).contDiffAt
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single_eq_mul_prod_erase hφ huv]
+  refine mul_nonneg ?_
+    (Finset.prod_nonneg fun w _ ↦ one_sub_prod_smoothTransition_nonneg c (τ w) (z w))
+  simp only [fderiv_const_sub, neg_apply, fderiv_prod_smoothTransition_apply_single]
+  -- The first partial derivatives of a row factor are `c` times these nonnegative numbers.
+  have hD (u : κ) (t : ι) : 0 ≤ deriv Real.smoothTransition (c * (τ u t - z u t)) *
+      ∏ k ∈ Finset.univ.erase t, Real.smoothTransition (c * (τ u k - z u k)) :=
+    mul_nonneg (Real.smoothTransition.deriv_nonneg _)
+      (Finset.prod_nonneg fun _ _ ↦ Real.smoothTransition.nonneg _)
+  nlinarith [mul_nonneg (mul_nonneg (hD u t) (hD v s)) (sq_nonneg c)]
 
 /-- A product `x ↦ ∏ k, ψ (c (τ k - ℓ k x))` of smooth cutoffs of continuous linear functionals
 `ℓ k` has bounded derivatives: for every `m` there is one bound on its derivatives of all orders
